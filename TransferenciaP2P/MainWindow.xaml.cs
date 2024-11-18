@@ -20,6 +20,7 @@ using System.Windows.Shapes;
 
 namespace TransferenciaP2P
 {
+    ///
     /// <summary>
     /// Lógica de interacción para MainWindow.xaml
     /// </summary>
@@ -39,7 +40,7 @@ namespace TransferenciaP2P
 
             FileTransferConfig myConfig = new FileTransferConfig
             {
-                IP = "192.168.100.7",
+                IP = "192.168.100.33",
                 Port = 8001,
                 SendFolder = sendFilesFolder,
                 ReceiveFolder = receiveFilesFolder
@@ -47,7 +48,7 @@ namespace TransferenciaP2P
 
             List<FileTransferConfig> targets = new List<FileTransferConfig>
             {
-                new FileTransferConfig { IP = "192.168.0.3", Port = 8002 },
+                new FileTransferConfig { IP = "192.168.100.34", Port = 8001 },
                 //new FileTransferConfig { IP = "192.168.0.4", Port = 8003 },
                 //new FileTransferConfig { IP = "192.168.0.5", Port = 8004 }
             };
@@ -98,8 +99,8 @@ namespace TransferenciaP2P
         public void SynchronizeAndTransferFiles(FileTransferConfig config, List<FileTransferConfig> targets)
         {
             // Sincronización a la hora pactada
-            DateTime targetTime = new DateTime(2024, 11, 17, 10, 0, 0); // Hora de inicio
-            while (DateTime.Now < targetTime) Thread.Sleep(1000);
+            //DateTime targetTime = new DateTime(2024, 11, 17, 10, 0, 0); // Hora de inicio
+            //while (DateTime.Now < targetTime) Thread.Sleep(1000);
 
             // Inicia el servidor en un hilo
             Thread serverThread = new Thread(() => StartServer(config));
