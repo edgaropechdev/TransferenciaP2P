@@ -361,3 +361,6 @@ MigrationBackup/
 
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
+
+.TrasnferenciaP2P/Recipt/*
+.TrasnferenciaP2P/Send/*

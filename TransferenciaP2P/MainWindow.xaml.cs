@@ -33,13 +33,13 @@ namespace TransferenciaP2P
         }
         private void Button_Click(object sender, RoutedEventArgs e)
         {
-            string basePath = AppDomain.CurrentDomain.BaseDirectory;
-            string sendFilesFolder = System.IO.Path.Combine(basePath, "Data");
-            string receiveFilesFolder = System.IO.Path.Combine(basePath, "Data");
+            string basePath = "C:\\Users\\edgar\\source\\repos\\TransferenciaP2P\\TransferenciaP2P";
+            string sendFilesFolder = System.IO.Path.Combine(basePath, "Send");
+            string receiveFilesFolder = System.IO.Path.Combine(basePath, "Recipt");
 
             FileTransferConfig myConfig = new FileTransferConfig
             {
-                IP = "192.168.0.2",
+                IP = "192.168.100.7",
                 Port = 8001,
                 SendFolder = sendFilesFolder,
                 ReceiveFolder = receiveFilesFolder
