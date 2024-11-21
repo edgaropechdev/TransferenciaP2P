@@ -105,7 +105,7 @@ namespace TransferenciaP2P
             serverThread.IsBackground = true; // Permite que el thread se detenga al cerrar la app.
             serverThread.Start();
         }
-        public void SendFile(FileTransferConfig config, string targetIP, int targetPort, string filePath, ProgressBar targetProgressBar)
+        public void SendFile(FileTransferConfig config, string targetIP, int targetPort, string filePath, IProgress<int> progress)
         {
             connectionStatusLabel1.Dispatcher.Invoke(() => connectionStatusLabel1.Content = "Iniciando conexión con: " + targetIP + " " + targetPort + "...");
             Thread sendThread = new Thread(() =>
@@ -144,21 +144,13 @@ namespace TransferenciaP2P
                                 byte[] buffer = new byte[8192];
                                 int bytesRead;
 
-                                targetProgressBar.Dispatcher.Invoke(() =>
-                                {
-                                    targetProgressBar.Maximum = totalBytes; // Set max progress
-                                });
-
                                 while ((bytesRead = fs.Read(buffer, 0, buffer.Length)) > 0)
                                 {
                                     stream.Write(buffer, 0, bytesRead);
                                     bytesSent += bytesRead;
-
+                                    int percentComplete = (int)((bytesSent * 100) / totalBytes);
                                     // Update ProgressBar and Label
-                                    targetProgressBar.Dispatcher.Invoke(() =>
-                                    {
-                                        targetProgressBar.Value = bytesSent;
-                                    });
+                                    progress.Report(percentComplete);
                                 }
                             }
                         }
@@ -198,7 +190,12 @@ namespace TransferenciaP2P
             {
                 foreach (string file in files)
                 {
-                    SendFile(config, target.IP, target.Port, file, progressPc1);
+                    IProgress<int> progress = new Progress<int>(percent =>
+                    {
+                        // Update the ProgressBar on the UI thread
+                        progressPc1.Value = percent;
+                    });
+                    SendFile(config, target.IP, target.Port, file, progress);
                 }
             }
         }
