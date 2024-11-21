@@ -32,7 +32,7 @@ namespace TransferenciaP2P
         public MainWindow()
         {
             InitializeComponent();
-            ips.Add("pc1", "192.168.100.34");
+            ips.Add("pc1", "192.168.100.17");
             ips.Add("pc2", "192.168.0.4");
             labelPc1.Content = ips["pc1"];
         }
@@ -57,7 +57,7 @@ namespace TransferenciaP2P
                 //new FileTransferConfig { IP = "192.168.0.5", Port = 8004 }
             };
 
-            connectionStatusLabel1.Content = "Iniciando conexión con: " + ips["pc1"] + " " + "8001...";
+            connectionStatusLabel1.Content = "Iniciando conexión con: " + ips["pc1"] + " " + DEFAULT_PORT + "...";
 
             SynchronizeAndTransferFiles(myConfig, targets);
             startButton.IsEnabled = false;
