@@ -46,12 +46,16 @@ namespace TransferenciaP2P
                 ReceiveFolder = receiveFilesFolder
             };
 
+            string[] ips = { "192.168.100.34" };
+
             List<FileTransferConfig> targets = new List<FileTransferConfig>
             {
-                new FileTransferConfig { IP = "192.168.100.34", Port = 8001 },
+                new FileTransferConfig { IP = ips[0], Port = 8001 },
                 //new FileTransferConfig { IP = "192.168.0.4", Port = 8003 },
                 //new FileTransferConfig { IP = "192.168.0.5", Port = 8004 }
             };
+
+            labelPc1.Content = ips[0] + " " + "8001";
 
             SynchronizeAndTransferFiles(myConfig, targets);
         }
@@ -68,9 +72,23 @@ namespace TransferenciaP2P
                     Thread clientThread = new Thread(() =>
                     {
                         using (NetworkStream stream = client.GetStream())
-                        using (FileStream fs = new FileStream(System.IO.Path.Combine(config.ReceiveFolder, Guid.NewGuid() + ".file"), FileMode.Create))
                         {
-                            stream.CopyTo(fs);
+                            // 1. Leer longitud del nombre del archivo
+                            byte[] fileNameLengthBytes = new byte[4];
+                            stream.Read(fileNameLengthBytes, 0, fileNameLengthBytes.Length);
+                            int fileNameLength = BitConverter.ToInt32(fileNameLengthBytes, 0);
+
+                            // 2. Leer el nombre del archivo
+                            byte[] fileNameBytes = new byte[fileNameLength];
+                            stream.Read(fileNameBytes, 0, fileNameBytes.Length);
+                            string fileName = System.Text.Encoding.UTF8.GetString(fileNameBytes);
+
+                            // 3. Guardar el archivo con su nombre
+                            string filePath = System.IO.Path.Combine(config.ReceiveFolder, fileName);
+                            using (FileStream fs = new FileStream(filePath, FileMode.Create, FileAccess.Write))
+                            {
+                                stream.CopyTo(fs);
+                            }
                         }
                         client.Close();
                     });
@@ -80,20 +98,65 @@ namespace TransferenciaP2P
             serverThread.IsBackground = true; // Permite que el thread se detenga al cerrar la app.
             serverThread.Start();
         }
-        public void SendFile(FileTransferConfig config, string targetIP, int targetPort, string filePath)
+        public void SendFile(FileTransferConfig config, string targetIP, int targetPort, string filePath, ProgressBar targetProgressBar)
         {
             Thread sendThread = new Thread(() =>
             {
-                using (TcpClient client = new TcpClient())
+                try
                 {
-                    client.Connect(targetIP, targetPort);
-                    using (NetworkStream stream = client.GetStream())
-                    using (FileStream fs = new FileStream(filePath, FileMode.Open, FileAccess.Read))
+                    using (TcpClient client = new TcpClient())
                     {
-                        fs.CopyTo(stream);
+                        client.Connect(targetIP, targetPort); // Connect to target
+                        using (NetworkStream stream = client.GetStream())
+                        {
+                            // Send file metadata
+                            string fileName = System.IO.Path.GetFileName(filePath);
+                            byte[] fileNameBytes = System.Text.Encoding.UTF8.GetBytes(fileName);
+                            byte[] fileNameLength = BitConverter.GetBytes(fileNameBytes.Length);
+
+                            stream.Write(fileNameLength, 0, fileNameLength.Length);
+                            stream.Write(fileNameBytes, 0, fileNameBytes.Length);
+
+                            // Send file content
+                            using (FileStream fs = new FileStream(filePath, FileMode.Open, FileAccess.Read))
+                            {
+                                long totalBytes = fs.Length;
+                                long bytesSent = 0;
+                                byte[] buffer = new byte[8192];
+                                int bytesRead;
+
+                                targetProgressBar.Dispatcher.Invoke(() =>
+                                {
+                                    targetProgressBar.Maximum = totalBytes; // Set max progress
+                                });
+
+                                while ((bytesRead = fs.Read(buffer, 0, buffer.Length)) > 0)
+                                {
+                                    stream.Write(buffer, 0, bytesRead);
+                                    bytesSent += bytesRead;
+
+                                    // Update ProgressBar and Label
+                                    targetProgressBar.Dispatcher.Invoke(() =>
+                                    {
+                                        targetProgressBar.Value = bytesSent;
+                                    });
+                                }
+                            }
+                        }
                     }
+
+                    // Update label on success here
+                    
+                }
+                catch (Exception ex)
+                {
+                    // Handle exceptions and update UI with error message
+
+                    // Optionally log the exception (e.g., to a file or logging system)
+                    Console.WriteLine($"Error sending file: {ex}");
                 }
             });
+
             sendThread.Start();
         }
         public void SynchronizeAndTransferFiles(FileTransferConfig config, List<FileTransferConfig> targets)
@@ -115,7 +178,7 @@ namespace TransferenciaP2P
             {
                 foreach (string file in files)
                 {
-                    SendFile(config, target.IP, target.Port, file);
+                    SendFile(config, target.IP, target.Port, file, progressPc1);
                 }
             }
         }

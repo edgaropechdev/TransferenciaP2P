@@ -30,10 +30,9 @@
         </Grid.ColumnDefinitions>
 
         <!-- Row 1 -->
-        <Label Content="PC 1" Grid.Row="0" Grid.Column="0" Margin="5,5,5,5" />
-        <Button Content="Seleccionar Archivo" Grid.Row="0" Grid.Column="1" Margin="5,5,5,5" />
-        <TextBox Text="" Grid.Row="0" Grid.Column="2" Margin="5,5,5,5" />
-        <ProgressBar Grid.Row="0" Grid.Column="3" Value="50" Margin="5,8,5,8" />
+        <Label x:Name="labelPc1" Content="" Grid.Row="0" Grid.Column="0" Margin="5,5,5,5" />
+        <Label x:Name="sendingLabel" Grid.Row="0" Grid.Column="1" Margin="5" />
+        <ProgressBar x:Name="progressPc1" Grid.Row="0" Grid.Column="3" Value="50" Margin="5,8,5,8" />
 
         <!-- Row 2 -->
         <Label Content="Label 2" Grid.Row="1" Grid.Column="0" Margin="5,5,5,5" />
