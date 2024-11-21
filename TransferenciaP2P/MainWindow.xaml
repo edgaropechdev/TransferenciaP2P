@@ -21,7 +21,7 @@
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="Auto" />
             <!-- For Label -->
-            <ColumnDefinition Width="300" />
+            <ColumnDefinition Width="Auto" />
             <!-- For Button -->
             <ColumnDefinition Width="Auto" />
             <!-- For TextBox -->

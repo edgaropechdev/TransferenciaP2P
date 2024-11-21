@@ -38,13 +38,13 @@ namespace TransferenciaP2P
         }
         private void Button_Click(object sender, RoutedEventArgs e)
         {
-            string basePath = "C:\\Users\\edgar\\source\\repos\\TransferenciaP2P\\TransferenciaP2P";
-            string sendFilesFolder = System.IO.Path.Combine(basePath, "Send");
-            string receiveFilesFolder = System.IO.Path.Combine(basePath, "Recipt");
+            string basePath = GetRepositoryRootPath();
+            string sendFilesFolder = System.IO.Path.Combine(basePath, "TransferenciaP2P\\Send");
+            string receiveFilesFolder = System.IO.Path.Combine(basePath, "TransferenciaP2P\\Recipt");
 
             FileTransferConfig myConfig = new FileTransferConfig
             {
-                IP = "192.168.100.33",
+                IP = GetLocalIPAddress(),
                 Port = DEFAULT_PORT,
                 SendFolder = sendFilesFolder,
                 ReceiveFolder = receiveFilesFolder
@@ -193,6 +193,40 @@ namespace TransferenciaP2P
                     SendFile(config, target.IP, target.Port, file, progressPc1);
                 }
             }
+        }
+
+        static string GetLocalIPAddress()
+        {
+            string localIP = string.Empty;
+            foreach (var host in Dns.GetHostEntry(Dns.GetHostName()).AddressList)
+            {
+                // Filter for IPv4 addresses
+                if (host.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork)
+                {
+                    localIP = host.ToString();
+                    break; // Stop at the first IPv4 address
+                }
+            }
+            return localIP;
+        }
+
+        static string GetRepositoryRootPath()
+        {
+            string currentDirectory = Directory.GetCurrentDirectory();
+
+            // Traverse up the directory tree until you find a ".git" folder
+            while (currentDirectory != null)
+            {
+                if (Directory.Exists(System.IO.Path.Combine(currentDirectory, ".git")))
+                {
+                    return currentDirectory; // Return the root directory of the repo
+                }
+
+                // Move up one directory level
+                currentDirectory = Directory.GetParent(currentDirectory)?.FullName;
+            }
+
+            return null; // Return null if no root directory with a ".git" folder is found
         }
     }
 }
