@@ -105,26 +105,26 @@ namespace TransferenciaP2P
             serverThread.IsBackground = true; // Permite que el thread se detenga al cerrar la app.
             serverThread.Start();
         }
-        public void SendFile(FileTransferConfig config, string targetIP, int targetPort, string filePath, IProgress<int> progress)
+        public void SendFile(FileTransferConfig config, string targetIP, int targetPort, string filePath, IProgress<int> progress, Label label)
         {
-            connectionStatusLabel1.Dispatcher.Invoke(() => connectionStatusLabel1.Content = "Iniciando conexión con: " + targetIP + " " + targetPort + "...");
+            label.Dispatcher.Invoke(() => label.Content = "Iniciando conexión con: " + targetIP + " " + targetPort + "...");
             Thread sendThread = new Thread(() =>
             {
                 try
                 {
                     using (TcpClient client = new TcpClient())
                     {
-                        connectionStatusLabel1.Dispatcher.Invoke(() => connectionStatusLabel1.Content = $"Conectando a: {targetIP}:{targetPort}");
+                        label.Dispatcher.Invoke(() => label.Content = $"Conectando a: {targetIP}:{targetPort}");
                         
                         client.Connect(targetIP, targetPort); // Connect to target
                         using (NetworkStream stream = client.GetStream())
                         {
                             if (client.Connected)
                             {
-                                connectionStatusLabel1.Dispatcher.Invoke(() =>
+                                label.Dispatcher.Invoke(() =>
                                 {
-                                    connectionStatusLabel1.Content = $"Conexión exitosa a: {targetIP}:{targetPort}";
-                                    connectionStatusLabel1.Foreground = new SolidColorBrush(Color.FromRgb(61, 98, 173));
+                                    label.Content = $"Conexión exitosa a: {targetIP}:{targetPort}";
+                                    label.Foreground = new SolidColorBrush(Color.FromRgb(61, 98, 173));
                                 });
                                 Console.WriteLine($"Successfully connected to server {targetIP}:{targetPort}");
                             }
@@ -146,6 +146,11 @@ namespace TransferenciaP2P
 
                                 while ((bytesRead = fs.Read(buffer, 0, buffer.Length)) > 0)
                                 {
+                                    label.Dispatcher.Invoke(() =>
+                                    {
+                                        label.Content = $"Conexión exitosa a: {targetIP}:{targetPort}";
+                                        label.Foreground = new SolidColorBrush(Color.FromRgb(61, 173, 89));
+                                    });
                                     stream.Write(buffer, 0, bytesRead);
                                     bytesSent += bytesRead;
                                     int percentComplete = (int)((bytesSent * 100) / totalBytes);
@@ -157,7 +162,7 @@ namespace TransferenciaP2P
                     }
 
                     // Update label on success here
-                    connectionStatusLabel1.Dispatcher.Invoke(() => connectionStatusLabel1.Content = "Se ha completado en envío");
+                    label.Dispatcher.Invoke(() => label.Content = "Se ha completado en envío");
 
                 }
                 catch (Exception ex)
@@ -195,7 +200,8 @@ namespace TransferenciaP2P
                         // Update the ProgressBar on the UI thread
                         progressPc1.Value = percent;
                     });
-                    SendFile(config, target.IP, target.Port, file, progress);
+
+                    SendFile(config, target.IP, target.Port, file, progress, connectionStatusLabel1);
                 }
             }
         }
