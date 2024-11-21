@@ -21,7 +21,7 @@
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="Auto" />
             <!-- For Label -->
-            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="300" />
             <!-- For Button -->
             <ColumnDefinition Width="Auto" />
             <!-- For TextBox -->
@@ -30,8 +30,8 @@
         </Grid.ColumnDefinitions>
 
         <!-- Row 1 -->
-        <Label x:Name="labelPc1" Content="" Grid.Row="0" Grid.Column="0" Margin="5,5,5,5" />
-        <Label x:Name="sendingLabel" Grid.Row="0" Grid.Column="1" Margin="5" />
+        <Label x:Name="labelPc1" Content="PC 1" Grid.Row="0" Grid.Column="0" Margin="5,5,5,5" />
+        <Label x:Name="connectionStatusLabel1" FontWeight="500" Grid.Row="0" Grid.Column="1" Margin="5" />
         <ProgressBar x:Name="progressPc1" Grid.Row="0" Grid.Column="3" Value="50" Margin="5,8,5,8" />
 
         <!-- Row 2 -->
@@ -47,7 +47,7 @@
         <ProgressBar Grid.Row="2" Grid.Column="3" Value="70" Margin="5,8,5,8" />
 
         <!-- Row 4 -->
-        <Button x:Name="sendBtn" Grid.Row="3" Grid.Column="0" Grid.ColumnSpan="4" Margin="5,5,5,5" Click="Button_Click">Enviar Archivos</Button>
+        <Button x:Name="startButton" Grid.Row="3" Grid.Column="0" Grid.ColumnSpan="4" Margin="5,5,5,5" Click="Button_Click">Enviar Archivos</Button>
 
         <!-- Row 4 -->
         <Label Content="Escuchando..." x:Name="liseningLabel" Grid.Row="4" Grid.Column="0" Margin="5" />

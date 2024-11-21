@@ -17,6 +17,7 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Navigation;
 using System.Windows.Shapes;
+using System.Collections;
 
 namespace TransferenciaP2P
 {
@@ -26,11 +27,14 @@ namespace TransferenciaP2P
     /// </summary>
     public partial class MainWindow : Window
     {
-
+        private Dictionary<string, string> ips = new Dictionary<string, string>();
+        private int DEFAULT_PORT = 8001;
         public MainWindow()
         {
             InitializeComponent();
-            
+            ips.Add("pc1", "192.168.100.34");
+            ips.Add("pc2", "192.168.0.4");
+            labelPc1.Content = ips["pc1"];
         }
         private void Button_Click(object sender, RoutedEventArgs e)
         {
@@ -41,23 +45,22 @@ namespace TransferenciaP2P
             FileTransferConfig myConfig = new FileTransferConfig
             {
                 IP = "192.168.100.33",
-                Port = 8001,
+                Port = DEFAULT_PORT,
                 SendFolder = sendFilesFolder,
                 ReceiveFolder = receiveFilesFolder
             };
 
-            string[] ips = { "192.168.100.34" };
-
             List<FileTransferConfig> targets = new List<FileTransferConfig>
             {
-                new FileTransferConfig { IP = ips[0], Port = 8001 },
+                new FileTransferConfig { IP = ips["pc1"], Port = DEFAULT_PORT },
                 //new FileTransferConfig { IP = "192.168.0.4", Port = 8003 },
                 //new FileTransferConfig { IP = "192.168.0.5", Port = 8004 }
             };
 
-            labelPc1.Content = ips[0] + " " + "8001";
+            connectionStatusLabel1.Content = "Iniciando conexión con: " + ips["pc1"] + " " + "8001...";
 
             SynchronizeAndTransferFiles(myConfig, targets);
+            startButton.IsEnabled = false;
         }
         public void StartServer(FileTransferConfig config)
         {
@@ -73,6 +76,7 @@ namespace TransferenciaP2P
                     {
                         using (NetworkStream stream = client.GetStream())
                         {
+                            Console.WriteLine($"Client connected from {((IPEndPoint)client.Client.RemoteEndPoint).Address}");
                             // 1. Leer longitud del nombre del archivo
                             byte[] fileNameLengthBytes = new byte[4];
                             stream.Read(fileNameLengthBytes, 0, fileNameLengthBytes.Length);
@@ -106,9 +110,17 @@ namespace TransferenciaP2P
                 {
                     using (TcpClient client = new TcpClient())
                     {
+                        connectionStatusLabel1.Content = $"Conectando a: {targetIP}:{targetPort}";
+                        Console.WriteLine($"Connecting to {targetIP}:{targetPort}");
                         client.Connect(targetIP, targetPort); // Connect to target
                         using (NetworkStream stream = client.GetStream())
                         {
+                            if (client.Connected)
+                            {
+                                connectionStatusLabel1.Content = $"Conexión exitosa a: {targetIP}:{targetPort}";
+                                connectionStatusLabel1.Foreground = new SolidColorBrush(Color.FromRgb(61, 98, 173));
+                                Console.WriteLine($"Successfully connected to server {targetIP}:{targetPort}");
+                            }
                             // Send file metadata
                             string fileName = System.IO.Path.GetFileName(filePath);
                             byte[] fileNameBytes = System.Text.Encoding.UTF8.GetBytes(fileName);
