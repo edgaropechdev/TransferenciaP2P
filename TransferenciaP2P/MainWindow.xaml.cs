@@ -57,7 +57,7 @@ namespace TransferenciaP2P
                 //new FileTransferConfig { IP = "192.168.0.5", Port = 8004 }
             };
 
-            connectionStatusLabel1.Content = "Iniciando conexión con: " + ips["pc1"] + " " + DEFAULT_PORT + "...";
+            connectionStatusLabel1.Content = "Iniciando";
 
             SynchronizeAndTransferFiles(myConfig, targets);
             startButton.IsEnabled = false;
@@ -66,16 +66,19 @@ namespace TransferenciaP2P
         {
             TcpListener server = new TcpListener(IPAddress.Parse(config.IP), config.Port);
             server.Start();
+            serverLabel.Dispatcher.Invoke(() => serverLabel.Content = "Iniciando server");
 
             Thread serverThread = new Thread(() =>
             {
                 while (true)
                 {
                     TcpClient client = server.AcceptTcpClient();
+                    serverLabel.Dispatcher.Invoke(() => serverLabel.Content = "Escuchando peticiones");
                     Thread clientThread = new Thread(() =>
                     {
                         using (NetworkStream stream = client.GetStream())
                         {
+                            serverLabel.Dispatcher.Invoke(() => serverLabel.Content = $"Client connected from {((IPEndPoint)client.Client.RemoteEndPoint).Address}");
                             Console.WriteLine($"Client connected from {((IPEndPoint)client.Client.RemoteEndPoint).Address}");
                             // 1. Leer longitud del nombre del archivo
                             byte[] fileNameLengthBytes = new byte[4];
@@ -104,21 +107,25 @@ namespace TransferenciaP2P
         }
         public void SendFile(FileTransferConfig config, string targetIP, int targetPort, string filePath, ProgressBar targetProgressBar)
         {
+            connectionStatusLabel1.Dispatcher.Invoke(() => connectionStatusLabel1.Content = "Iniciando conexión con: " + targetIP + " " + targetPort + "...");
             Thread sendThread = new Thread(() =>
             {
                 try
                 {
                     using (TcpClient client = new TcpClient())
                     {
-                        connectionStatusLabel1.Content = $"Conectando a: {targetIP}:{targetPort}";
-                        Console.WriteLine($"Connecting to {targetIP}:{targetPort}");
+                        connectionStatusLabel1.Dispatcher.Invoke(() => connectionStatusLabel1.Content = $"Conectando a: {targetIP}:{targetPort}");
+                        
                         client.Connect(targetIP, targetPort); // Connect to target
                         using (NetworkStream stream = client.GetStream())
                         {
                             if (client.Connected)
                             {
-                                connectionStatusLabel1.Content = $"Conexión exitosa a: {targetIP}:{targetPort}";
-                                connectionStatusLabel1.Foreground = new SolidColorBrush(Color.FromRgb(61, 98, 173));
+                                connectionStatusLabel1.Dispatcher.Invoke(() =>
+                                {
+                                    connectionStatusLabel1.Content = $"Conexión exitosa a: {targetIP}:{targetPort}";
+                                    connectionStatusLabel1.Foreground = new SolidColorBrush(Color.FromRgb(61, 98, 173));
+                                });
                                 Console.WriteLine($"Successfully connected to server {targetIP}:{targetPort}");
                             }
                             // Send file metadata
@@ -158,7 +165,8 @@ namespace TransferenciaP2P
                     }
 
                     // Update label on success here
-                    
+                    connectionStatusLabel1.Dispatcher.Invoke(() => connectionStatusLabel1.Content = "Se ha completado en envío");
+
                 }
                 catch (Exception ex)
                 {
