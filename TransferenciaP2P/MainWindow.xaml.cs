@@ -28,13 +28,26 @@ namespace TransferenciaP2P
     public partial class MainWindow : Window
     {
         private Dictionary<string, string> ips = new Dictionary<string, string>();
+        private Dictionary<string, UIElement> uiComponents;
         private int DEFAULT_PORT = 8001;
         public MainWindow()
         {
             InitializeComponent();
             ips.Add("pc1", "192.168.100.17");
             ips.Add("pc2", "192.168.0.4");
+            ips.Add("pc3", "192.168.0.5");
             labelPc1.Content = ips["pc1"];
+            labelPc2.Content = ips["pc2"];
+            labelPc3.Content = ips["pc3"];
+            uiComponents = new Dictionary<string, UIElement>
+            {
+                { ips["pc1"], progressPc1 },
+                { ips["pc1"]+"label", connectionStatusLabel1 },
+                { ips["pc2"], progressPc2 },
+                { ips["pc2"]+"label", connectionStatusLabel2 },
+                { ips["pc3"], progressPc3 },
+                { ips["pc3"]+"label", connectionStatusLabel3 }
+            };
         }
         private void Button_Click(object sender, RoutedEventArgs e)
         {
@@ -198,8 +211,11 @@ namespace TransferenciaP2P
                     IProgress<int> progress = new Progress<int>(percent =>
                     {
                         // Update the ProgressBar on the UI thread
-                        progressPc1.Value = percent;
+                        var progressBar = (ProgressBar)uiComponents[target.IP];
+                        progressBar.Value = percent;
                     });
+
+                    var label = (Label)uiComponents[target.IP+"label"];
 
                     SendFile(config, target.IP, target.Port, file, progress, connectionStatusLabel1);
                 }

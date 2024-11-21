@@ -35,16 +35,14 @@
         <ProgressBar x:Name="progressPc1" Grid.Row="0" Grid.Column="3" Value="0" Margin="5,8,5,8" Width="300" />
 
         <!-- Row 2 -->
-        <Label Content="Label 2" Grid.Row="1" Grid.Column="0" Margin="5,5,5,5" />
-        <Button Content="Button 2" Grid.Row="1" Grid.Column="1" Margin="5,5,5,5" />
-        <TextBox Text="TextBox 2" Grid.Row="1" Grid.Column="2" Margin="5,5,5,5" />
-        <ProgressBar Grid.Row="1" Grid.Column="3" Value="30" Margin="5,8,5,8" />
+        <Label x:Name="labelPc2" Content="PC 2" Grid.Row="1" Grid.Column="0" Margin="5,5,5,5" />
+        <Label x:Name="connectionStatusLabel2" FontWeight="Bold" Grid.Row="1" Grid.Column="1" Margin="5" />
+        <ProgressBar x:Name="progressPc2" Grid.Row="1" Grid.Column="3" Value="0" Margin="5,8,5,8" Width="300" />
 
-        <!-- Row 3 -->
-        <Label Content="Label 3" Grid.Row="2" Grid.Column="0" Margin="5,5,5,5" />
-        <Button Content="Button 3" Grid.Row="2" Grid.Column="1" Margin="5,5,5,5" />
-        <TextBox Text="TextBox 3" Grid.Row="2" Grid.Column="2" Margin="5,5,5,5" />
-        <ProgressBar Grid.Row="2" Grid.Column="3" Value="70" Margin="5,8,5,8" />
+        <!-- Row 2 -->
+        <Label x:Name="labelPc3" Content="PC 3" Grid.Row="2" Grid.Column="0" Margin="5,5,5,5" />
+        <Label x:Name="connectionStatusLabel3" FontWeight="Bold" Grid.Row="2" Grid.Column="1" Margin="5" />
+        <ProgressBar x:Name="progressPc3" Grid.Row="2" Grid.Column="3" Value="0" Margin="5,8,5,8" Width="300" />
 
         <!-- Row 4 -->
         <Button x:Name="startButton" Grid.Row="3" Grid.Column="0" Grid.ColumnSpan="4" Margin="5,5,5,5" Click="Button_Click">Enviar Archivos</Button>
