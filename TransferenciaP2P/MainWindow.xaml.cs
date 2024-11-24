@@ -68,7 +68,7 @@ namespace TransferenciaP2P
                 ReceiveFolder = receiveFilesFolder
             };
 
-            List<FileTransferConfig> targets = new List<FileTransferConfig>
+            targets = new List<FileTransferConfig>
             {
                 new FileTransferConfig { IP = ips["pc1"], Port = DEFAULT_PORT },
                 new FileTransferConfig { IP = ips["pc2"], Port = DEFAULT_PORT },
@@ -224,6 +224,8 @@ namespace TransferenciaP2P
             // Get selected date and time
 
             // Set the countdown duration to 1 minute
+            CountdownDisplay.Text = "Esperando hora";
+            while (_targetTime == null) Thread.Sleep(1000);
             _remainingTime = TimeSpan.FromSeconds(10);
 
             // Display the initial countdown time
@@ -231,7 +233,7 @@ namespace TransferenciaP2P
 
             // Start the timer
             _timer.Start();
-            while (DateTime.Now < _targetTime || _targetTime != null) Thread.Sleep(1000);
+            
 
             // Obtén archivos a enviar
             string[] files = Directory.GetFiles(config.SendFolder);
