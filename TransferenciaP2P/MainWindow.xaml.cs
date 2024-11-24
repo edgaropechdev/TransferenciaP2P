@@ -121,43 +121,24 @@ namespace TransferenciaP2P
                             }
                             else
                             {
-                                // 1. Read file name length
+                                //// 1. Leer longitud del nombre del archivo
                                 byte[] fileNameLengthBytes = new byte[4];
                                 stream.Read(fileNameLengthBytes, 0, fileNameLengthBytes.Length);
                                 int fileNameLength = BitConverter.ToInt32(fileNameLengthBytes, 0);
 
-                                // Check file name length to avoid large allocations
-                                if (fileNameLength > 1024) // You can adjust this limit as needed
-                                {
-                                    Console.WriteLine("File name is too large to process safely.");
-                                    return;
-                                }
-
-                                // 2. Read file name
+                                //// 2. Leer el nombre del archivo
                                 byte[] fileNameBytes = new byte[fileNameLength];
-                                int bytesReadForFileName = 0;
-                                while (bytesReadForFileName < fileNameLength)
-                                {
-                                    int read = stream.Read(fileNameBytes, bytesReadForFileName, fileNameLength - bytesReadForFileName);
-                                    if (read == 0) break;
-                                    bytesReadForFileName += read;
-                                }
-                                string originalFileName = Encoding.UTF8.GetString(fileNameBytes);
+                                stream.Read(fileNameBytes, 0, fileNameBytes.Length);
+                                string fileName = System.Text.Encoding.UTF8.GetString(fileNameBytes);
 
-                                // 3. Generate a unique file name with original extension
-                                string uniqueFileName = $"{System.IO.Path.GetFileNameWithoutExtension(originalFileName)}_{Guid.NewGuid()}{System.IO.Path.GetExtension(originalFileName)}";
-                                string filePath = System.IO.Path.Combine(config.ReceiveFolder, uniqueFileName);
+                                // 3. Guardar el archivo con su nombre
+                                // string filePath = System.IO.Path.Combine(config.ReceiveFolder, fileName);
+                                string filePath = System.IO.Path.Combine(config.ReceiveFolder, Guid.NewGuid().ToString());
 
-                                // 4. Write file to disk in chunks to prevent memory overflow
                                 using (FileStream fs = new FileStream(filePath, FileMode.Create, FileAccess.Write))
                                 {
-                                    while ((bytesRead = stream.Read(buffer, 0, buffer.Length)) > 0)
-                                    {
-                                        fs.Write(buffer, 0, bytesRead);
-                                    }
+                                    stream.CopyTo(fs);
                                 }
-
-                                Console.WriteLine($"Received file: {originalFileName} and saved as {uniqueFileName}");
                             }
                         }
                         client.Close();
@@ -165,9 +146,8 @@ namespace TransferenciaP2P
                     clientThread.Start();
                 }
             });
-            serverThread.IsBackground = true; // Allows the thread to stop when the app closes.
+            serverThread.IsBackground = true; // Permite que el thread se detenga al cerrar la app.
             serverThread.Start();
-
         }
         public void SendFile(FileTransferConfig config, string targetIP, int targetPort, string filePath, IProgress<int> progress, Label label)
         {
