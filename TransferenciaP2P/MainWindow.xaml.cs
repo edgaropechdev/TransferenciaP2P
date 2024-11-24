@@ -225,13 +225,13 @@ namespace TransferenciaP2P
             _remainingTime = _remainingTime.Subtract(TimeSpan.FromSeconds(1));
 
             // Update the countdown display
-            CountdownDisplay.Text = _remainingTime.ToString(@"hh\:mm\:ss");
+            CountdownDisplay.Dispatcher.Invoke(() => CountdownDisplay.Text = _remainingTime.ToString());
 
             // Stop the timer when the countdown reaches zero
             if (_remainingTime <= TimeSpan.Zero)
             {
                 _timer.Stop();
-                CountdownDisplay.Text = "Time's up!";
+                CountdownDisplay.Dispatcher.Invoke(() => CountdownDisplay.Text = "Sending");
             }
             // Obtén archivos a enviar
             string[] files = Directory.GetFiles(config.SendFolder);
