@@ -45,8 +45,8 @@ namespace TransferenciaP2P
             string sendFilesFolder = System.IO.Path.Combine(basePath, "TransferenciaP2P\\Send");
             string receiveFilesFolder = System.IO.Path.Combine(basePath, "TransferenciaP2P\\Recipt");
 
-            ips.Add("pc1", "192.168.100.17");
-            ips.Add("pc2", "192.168.0.4");
+            ips.Add("pc1", "192.168.100.34");
+            ips.Add("pc2", "192.168.100.17");
             ips.Add("pc3", "192.168.0.5");
             labelPc1.Content = ips["pc1"];
             labelPc2.Content = ips["pc2"];
@@ -118,6 +118,7 @@ namespace TransferenciaP2P
                                 TimeTextBox.Dispatcher.Invoke(() => TimeTextBox.Text = transferTimeString.ToString());
                                 _targetTime = transferTime;
                                 Console.WriteLine($"Received transfer time: {transferTime}");
+                                SynchronizeAndTransferFiles(myConfig, targets);
                             } else
                             {
                                 // 1. Leer longitud del nombre del archivo
@@ -275,6 +276,7 @@ namespace TransferenciaP2P
                 await BroadcastTransferTimeAsync(transferTimeString, targets);
 
                 StatusText.Text = $"Status: Transfer time set to {transferTime}. Waiting for transfer...";
+                SynchronizeAndTransferFiles(myConfig, targets);
             }
             catch (Exception ex)
             {
