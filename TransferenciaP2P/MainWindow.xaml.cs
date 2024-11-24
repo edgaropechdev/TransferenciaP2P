@@ -35,9 +35,16 @@ namespace TransferenciaP2P
         private DateTime _targetTime;
         private DispatcherTimer _timer;
         private TimeSpan _remainingTime;
+        private List<FileTransferConfig> targets;
+        private FileTransferConfig myConfig;
         public MainWindow()
         {
             InitializeComponent();
+
+            string basePath = GetRepositoryRootPath();
+            string sendFilesFolder = System.IO.Path.Combine(basePath, "TransferenciaP2P\\Send");
+            string receiveFilesFolder = System.IO.Path.Combine(basePath, "TransferenciaP2P\\Recipt");
+
             ips.Add("pc1", "192.168.100.17");
             ips.Add("pc2", "192.168.0.4");
             ips.Add("pc3", "192.168.0.5");
@@ -53,18 +60,7 @@ namespace TransferenciaP2P
                 { ips["pc3"], progressPc3 },
                 { ips["pc3"]+"label", connectionStatusLabel3 }
             };
-
-            _timer = new DispatcherTimer();
-            _timer.Interval = TimeSpan.FromSeconds(1);
-            _timer.Tick += Timer_Tick;
-        }
-        private void Button_Click(object sender, RoutedEventArgs e)
-        {
-            string basePath = GetRepositoryRootPath();
-            string sendFilesFolder = System.IO.Path.Combine(basePath, "TransferenciaP2P\\Send");
-            string receiveFilesFolder = System.IO.Path.Combine(basePath, "TransferenciaP2P\\Recipt");
-
-            FileTransferConfig myConfig = new FileTransferConfig
+            myConfig = new FileTransferConfig
             {
                 IP = GetLocalIPAddress(),
                 Port = DEFAULT_PORT,
@@ -78,6 +74,12 @@ namespace TransferenciaP2P
                 new FileTransferConfig { IP = ips["pc2"], Port = DEFAULT_PORT },
                 new FileTransferConfig { IP = ips["pc3"], Port = DEFAULT_PORT }
             };
+            _timer = new DispatcherTimer();
+            _timer.Interval = TimeSpan.FromSeconds(1);
+            _timer.Tick += Timer_Tick;
+        }
+        private void Button_Click(object sender, RoutedEventArgs e)
+        {
 
             connectionStatusLabel1.Content = "Iniciando";
 
@@ -102,6 +104,18 @@ namespace TransferenciaP2P
                         {
                             serverLabel.Dispatcher.Invoke(() => serverLabel.Content = $"Client connected from {((IPEndPoint)client.Client.RemoteEndPoint).Address}");
                             Console.WriteLine($"Client connected from {((IPEndPoint)client.Client.RemoteEndPoint).Address}");
+
+                            byte[] buffer = new byte[1024];
+                            int bytesRead = stream.Read(buffer, 0, buffer.Length);
+                            string transferTimeString = Encoding.UTF8.GetString(buffer, 0, bytesRead);
+
+                            if (DateTime.TryParse(transferTimeString, out DateTime transferTime))
+                            {
+                                TimeTextBox.Text = transferTime.ToString();
+                                _targetTime = transferTime;
+                                Console.WriteLine($"Received transfer time: {transferTime}");
+                            }
+
                             // 1. Leer longitud del nombre del archivo
                             byte[] fileNameLengthBytes = new byte[4];
                             stream.Read(fileNameLengthBytes, 0, fileNameLengthBytes.Length);
@@ -217,7 +231,7 @@ namespace TransferenciaP2P
 
             // Start the timer
             _timer.Start();
-            while (DateTime.Now < _targetTime) Thread.Sleep(1000);
+            while (DateTime.Now < _targetTime || _targetTime != null) Thread.Sleep(1000);
 
             // Obtén archivos a enviar
             string[] files = Directory.GetFiles(config.SendFolder);
@@ -254,6 +268,53 @@ namespace TransferenciaP2P
             {
                 _timer.Stop();
                 CountdownDisplay.Text = "Time's up!";
+            }
+        }
+        private async void SetTransferTime_Click(object sender, RoutedEventArgs e)
+        {
+            try
+            {
+                // Get selected date and time
+                DateTime selectedDate = DatePicker.SelectedDate ?? DateTime.Today;
+                TimeSpan selectedTime = TimeSpan.Parse(TimeTextBox.Text);
+                DateTime transferTime = selectedDate.Date + selectedTime;
+
+                if (transferTime <= DateTime.Now)
+                {
+                    MessageBox.Show("Selected time must be in the future.", "Invalid Time", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    return;
+                }
+
+                // Broadcast the selected time to clients
+                string transferTimeString = transferTime.ToString("o"); // ISO 8601 format for easy parsing
+                StatusText.Text = "Status: Broadcasting transfer time...";
+                await BroadcastTransferTimeAsync(transferTimeString, targets);
+
+                StatusText.Text = $"Status: Transfer time set to {transferTime}. Waiting for transfer...";
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Error: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+        }
+        private async Task BroadcastTransferTimeAsync(string transferTimeString, List<FileTransferConfig> targets)
+        {
+
+            foreach (var target in targets)
+            {
+                try
+                {
+                    using (var client = new TcpClient())
+                    {
+                        await client.ConnectAsync(target.IP, target.Port);
+                        byte[] data = Encoding.UTF8.GetBytes(transferTimeString);
+                        await client.GetStream().WriteAsync(data, 0, data.Length);
+                    }
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show($"Failed to send to {target.IP}: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Warning);
+                }
             }
         }
 

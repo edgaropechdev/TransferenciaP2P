@@ -15,6 +15,7 @@
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
         <!-- Define 4 Columns -->
@@ -52,6 +53,10 @@
         <Label Content="" x:Name="serverLabel2" Grid.Row="4" Grid.Column="0" Margin="5" />
         <Label Content="" x:Name="serverLabel3" Grid.Row="4" Grid.Column="0" Margin="5" />
 
-        <TextBlock Grid.Row="5" x:Name="CountdownDisplay" FontSize="20" Text="00:00:00" HorizontalAlignment="Center" Margin="10"/>
+        <DatePicker Grid.Row="5" Grid.Column="0" x:Name="DatePicker" Margin="5"/>
+        <TextBox Grid.Row="6" Grid.Column="0" x:Name="TimeTextBox" Margin="5" Text="HH:mm:ss"/>
+        <Button Content="Set Transfer Time" Grid.Row="5" Grid.Column="1" Click="SetTransferTime_Click" Margin="10" Width="200"/>
+        <TextBlock Grid.Row="5" Grid.Column="3" x:Name="StatusText" FontSize="16" Margin="10" Text="Status: Waiting for time selection..." TextWrapping="Wrap"/>
+        <TextBlock Grid.Row="6" Grid.Column="3" x:Name="CountdownDisplay" FontSize="20" Text="00:00:00" HorizontalAlignment="Center" Margin="10"/>
     </Grid>
 </Window>
