@@ -18,6 +18,8 @@ using System.Windows.Media.Imaging;
 using System.Windows.Navigation;
 using System.Windows.Shapes;
 using System.Collections;
+using System.Windows.Threading;
+using System.Timers;
 
 namespace TransferenciaP2P
 {
@@ -30,6 +32,9 @@ namespace TransferenciaP2P
         private Dictionary<string, string> ips = new Dictionary<string, string>();
         private Dictionary<string, UIElement> uiComponents;
         private int DEFAULT_PORT = 8001;
+        private DateTime _targetTime;
+        private DispatcherTimer _timer;
+        private TimeSpan _remainingTime;
         public MainWindow()
         {
             InitializeComponent();
@@ -48,6 +53,10 @@ namespace TransferenciaP2P
                 { ips["pc3"], progressPc3 },
                 { ips["pc3"]+"label", connectionStatusLabel3 }
             };
+
+            _timer = new DispatcherTimer();
+            _timer.Interval = TimeSpan.FromSeconds(1);
+            _timer.Tick += Timer_Tick;
         }
         private void Button_Click(object sender, RoutedEventArgs e)
         {
@@ -66,8 +75,8 @@ namespace TransferenciaP2P
             List<FileTransferConfig> targets = new List<FileTransferConfig>
             {
                 new FileTransferConfig { IP = ips["pc1"], Port = DEFAULT_PORT },
-                //new FileTransferConfig { IP = "192.168.0.4", Port = 8003 },
-                //new FileTransferConfig { IP = "192.168.0.5", Port = 8004 }
+                new FileTransferConfig { IP = ips["pc2"], Port = DEFAULT_PORT },
+                new FileTransferConfig { IP = ips["pc3"], Port = DEFAULT_PORT }
             };
 
             connectionStatusLabel1.Content = "Iniciando";
@@ -191,14 +200,24 @@ namespace TransferenciaP2P
         }
         public void SynchronizeAndTransferFiles(FileTransferConfig config, List<FileTransferConfig> targets)
         {
-            // Sincronización a la hora pactada
-            //DateTime targetTime = new DateTime(2024, 11, 17, 10, 0, 0); // Hora de inicio
-            //while (DateTime.Now < targetTime) Thread.Sleep(1000);
 
             // Inicia el servidor en un hilo
             Thread serverThread = new Thread(() => StartServer(config));
             serverThread.IsBackground = true;
             serverThread.Start();
+
+            // Sincronización a la hora pactada
+            // Get selected date and time
+
+            // Set the countdown duration to 1 minute
+            _remainingTime = TimeSpan.FromSeconds(10);
+
+            // Display the initial countdown time
+            CountdownDisplay.Text = _remainingTime.ToString(@"hh\:mm\:ss");
+
+            // Start the timer
+            _timer.Start();
+            while (DateTime.Now < _targetTime) Thread.Sleep(1000);
 
             // Obtén archivos a enviar
             string[] files = Directory.GetFiles(config.SendFolder);
@@ -217,8 +236,24 @@ namespace TransferenciaP2P
 
                     var label = (Label)uiComponents[target.IP+"label"];
 
-                    SendFile(config, target.IP, target.Port, file, progress, connectionStatusLabel1);
+                    SendFile(config, target.IP, target.Port, file, progress, label);
                 }
+            }
+        }
+
+        private void Timer_Tick(object sender, EventArgs e)
+        {
+            // Decrease the remaining time
+            _remainingTime = _remainingTime.Subtract(TimeSpan.FromSeconds(1));
+
+            // Update the countdown display
+            CountdownDisplay.Text = _remainingTime.ToString(@"hh\:mm\:ss");
+
+            // Stop the timer when the countdown reaches zero
+            if (_remainingTime <= TimeSpan.Zero)
+            {
+                _timer.Stop();
+                CountdownDisplay.Text = "Time's up!";
             }
         }
 
