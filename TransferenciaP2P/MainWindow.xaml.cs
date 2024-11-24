@@ -121,18 +121,18 @@ namespace TransferenciaP2P
                                 SynchronizeAndTransferFiles(myConfig, targets);
                             } else
                             {
-                                // 1. Leer longitud del nombre del archivo
-                                byte[] fileNameLengthBytes = new byte[4];
-                                stream.Read(fileNameLengthBytes, 0, fileNameLengthBytes.Length);
-                                int fileNameLength = BitConverter.ToInt32(fileNameLengthBytes, 0);
+                                //// 1. Leer longitud del nombre del archivo
+                                //byte[] fileNameLengthBytes = new byte[4];
+                                //stream.Read(fileNameLengthBytes, 0, fileNameLengthBytes.Length);
+                                //int fileNameLength = BitConverter.ToInt32(fileNameLengthBytes, 0);
 
-                                // 2. Leer el nombre del archivo
-                                byte[] fileNameBytes = new byte[fileNameLength];
-                                stream.Read(fileNameBytes, 0, fileNameBytes.Length);
-                                string fileName = System.Text.Encoding.UTF8.GetString(fileNameBytes);
+                                //// 2. Leer el nombre del archivo
+                                //byte[] fileNameBytes = new byte[fileNameLength];
+                                //stream.Read(fileNameBytes, 0, fileNameBytes.Length);
+                                //string fileName = System.Text.Encoding.UTF8.GetString(fileNameBytes);
 
                                 // 3. Guardar el archivo con su nombre
-                                string filePath = System.IO.Path.Combine(config.ReceiveFolder, fileName);
+                                string filePath = System.IO.Path.Combine(config.ReceiveFolder, Guid.NewGuid().ToString());
                                 using (FileStream fs = new FileStream(filePath, FileMode.Create, FileAccess.Write))
                                 {
                                     stream.CopyTo(fs);
@@ -245,7 +245,7 @@ namespace TransferenciaP2P
                     {
                         // Update the ProgressBar on the UI thread
                         var progressBar = (ProgressBar)uiComponents[target.IP];
-                        progressBar.Value = percent;
+                        progressBar.Dispatcher.Invoke(() => progressBar.Value = percent);
                     });
 
                     var label = (Label)uiComponents[target.IP + "label"];
