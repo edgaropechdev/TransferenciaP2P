@@ -74,9 +74,7 @@ namespace TransferenciaP2P
                 new FileTransferConfig { IP = ips["pc2"], Port = DEFAULT_PORT },
                 new FileTransferConfig { IP = ips["pc3"], Port = DEFAULT_PORT }
             };
-            _timer = new DispatcherTimer();
-            _timer.Interval = TimeSpan.FromSeconds(1);
-            _timer.Tick += Timer_Tick;
+            DateTime now = DateTime.Now.AddSeconds(30);
         }
         private void Button_Click(object sender, RoutedEventArgs e)
         {
@@ -118,24 +116,32 @@ namespace TransferenciaP2P
                                 TimeTextBox.Dispatcher.Invoke(() => TimeTextBox.Text = transferTimeString.ToString());
                                 _targetTime = transferTime;
                                 Console.WriteLine($"Received transfer time: {transferTime}");
-                                SynchronizeAndTransferFiles(myConfig, targets);
-                            } else
+
+                                StartCountdownAsync(transferTime, SynchronizeAndTransferFiles, CountdownDisplay);
+                            }
+                            else
                             {
-                                //// 1. Leer longitud del nombre del archivo
-                                //byte[] fileNameLengthBytes = new byte[4];
-                                //stream.Read(fileNameLengthBytes, 0, fileNameLengthBytes.Length);
-                                //int fileNameLength = BitConverter.ToInt32(fileNameLengthBytes, 0);
+                                // 1. Read file name length
+                                byte[] fileNameLengthBytes = new byte[4];
+                                stream.Read(fileNameLengthBytes, 0, fileNameLengthBytes.Length);
+                                int fileNameLength = BitConverter.ToInt32(fileNameLengthBytes, 0);
 
-                                //// 2. Leer el nombre del archivo
-                                //byte[] fileNameBytes = new byte[fileNameLength];
-                                //stream.Read(fileNameBytes, 0, fileNameBytes.Length);
-                                //string fileName = System.Text.Encoding.UTF8.GetString(fileNameBytes);
+                                // 2. Read file name
+                                byte[] fileNameBytes = new byte[fileNameLength];
+                                stream.Read(fileNameBytes, 0, fileNameBytes.Length);
+                                string originalFileName = Encoding.UTF8.GetString(fileNameBytes);
 
-                                // 3. Guardar el archivo con su nombre
-                                string filePath = System.IO.Path.Combine(config.ReceiveFolder, Guid.NewGuid().ToString());
+                                // 3. Generate a unique file name with original extension
+                                string uniqueFileName = $"{System.IO.Path.GetFileNameWithoutExtension(originalFileName)}_{Guid.NewGuid()}{System.IO.Path.GetExtension(originalFileName)}";
+                                string filePath = System.IO.Path.Combine(config.ReceiveFolder, uniqueFileName);
+
+                                // 4. Write file to disk in chunks to prevent memory overflow
                                 using (FileStream fs = new FileStream(filePath, FileMode.Create, FileAccess.Write))
                                 {
-                                    stream.CopyTo(fs);
+                                    while ((bytesRead = stream.Read(buffer, 0, buffer.Length)) > 0)
+                                    {
+                                        fs.Write(buffer, 0, bytesRead);
+                                    }
                                 }
                             }
                         }
@@ -157,7 +163,7 @@ namespace TransferenciaP2P
                     using (TcpClient client = new TcpClient())
                     {
                         label.Dispatcher.Invoke(() => label.Content = $"Conectando a: {targetIP}:{targetPort}");
-                        
+
                         client.Connect(targetIP, targetPort); // Connect to target
                         using (NetworkStream stream = client.GetStream())
                         {
@@ -218,7 +224,7 @@ namespace TransferenciaP2P
 
             sendThread.Start();
         }
-        public void SynchronizeAndTransferFiles(FileTransferConfig config, List<FileTransferConfig> targets)
+        public void SynchronizeAndTransferFiles()
         {
 
             // Decrease the remaining time
@@ -234,7 +240,7 @@ namespace TransferenciaP2P
                 CountdownDisplay.Dispatcher.Invoke(() => CountdownDisplay.Text = "Sending");
             }
             // Obtén archivos a enviar
-            string[] files = Directory.GetFiles(config.SendFolder);
+            string[] files = Directory.GetFiles(myConfig.SendFolder);
 
             // Envía archivos a cada destino
             foreach (var target in targets)
@@ -250,12 +256,12 @@ namespace TransferenciaP2P
 
                     var label = (Label)uiComponents[target.IP + "label"];
 
-                    SendFile(config, target.IP, target.Port, file, progress, label);
+                    SendFile(myConfig, target.IP, target.Port, file, progress, label);
                 }
             }
         }
 
-        private async void SetTransferTime_Click(object sender, RoutedEventArgs e)
+        private void SetTransferTime_Click(object sender, RoutedEventArgs e)
         {
             try
             {
@@ -273,38 +279,53 @@ namespace TransferenciaP2P
                 // Broadcast the selected time to clients
                 string transferTimeString = transferTime.ToString("o"); // ISO 8601 format for easy parsing
                 StatusText.Text = "Status: Broadcasting transfer time...";
-                await BroadcastTransferTimeAsync(transferTimeString, targets);
+
+
+
+                BroadcastTransferTimeAsync(transferTimeString, targets);
 
                 StatusText.Text = $"Status: Transfer time set to {transferTime}. Waiting for transfer...";
-                SynchronizeAndTransferFiles(myConfig, targets);
+
+                StartCountdownAsync(transferTime, SynchronizeAndTransferFiles, CountdownDisplay);
             }
             catch (Exception ex)
             {
                 MessageBox.Show($"Error: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
-        private async Task BroadcastTransferTimeAsync(string transferTimeString, List<FileTransferConfig> targets)
+        private void BroadcastTransferTimeAsync(string transferTimeString, List<FileTransferConfig> targets)
         {
-            var tasks = targets.Select(target => Task.Run(async () =>
-            {
-                try
-                {
-                    using (var client = new TcpClient())
-                    {
-                        await client.ConnectAsync(target.IP, target.Port);
-                        byte[] data = Encoding.UTF8.GetBytes(transferTimeString);
-                        await client.GetStream().WriteAsync(data, 0, data.Length);
-                        Console.WriteLine($"Successfully sent to {target.IP}");
-                    }
-                }
-                catch (Exception ex)
-                {   
-                    Console.WriteLine($"Failed to send to {target.IP}: {ex.Message}");
-                }
-            }));
+            List<Thread> threads = new List<Thread>();
 
-            // Wait for all tasks to complete
-            await Task.WhenAll(tasks);
+            foreach (var target in targets)
+            {
+                Thread thread = new Thread(() =>
+                {
+                    try
+                    {
+                        using (var client = new TcpClient())
+                        {
+                            client.Connect(target.IP, target.Port);
+                            byte[] data = Encoding.UTF8.GetBytes(transferTimeString);
+                            client.GetStream().Write(data, 0, data.Length);
+                            Console.WriteLine($"Successfully sent to {target.IP}");
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        Console.WriteLine($"Failed to send to {target.IP}: {ex.Message}");
+                    }
+                });
+
+                threads.Add(thread);
+                thread.Start();
+            }
+
+            // Wait for all threads to complete
+            foreach (var thread in threads)
+            {
+                thread.Join();
+            }
         }
 
         static string GetLocalIPAddress()
@@ -341,20 +362,52 @@ namespace TransferenciaP2P
             return null; // Return null if no root directory with a ".git" folder is found
         }
 
-        private void Timer_Tick(object sender, EventArgs e)
+        public static void StartCountdownAsync(DateTime targetDateTime, Action onCountdownFinished, TextBlock outputTextBlock = null)
         {
-            // Decrease the remaining time
-            _remainingTime = _remainingTime.Subtract(TimeSpan.FromSeconds(1));
-
-            // Update the countdown display
-            CountdownDisplay.Text = _remainingTime.ToString(@"hh\:mm\:ss");
-
-            // Stop the timer when the countdown reaches zero
-            if (_remainingTime <= TimeSpan.Zero)
+            if (targetDateTime <= DateTime.Now)
             {
-                _timer.Stop();
-                CountdownDisplay.Text = "Time's up!";
+                throw new ArgumentException("Target time must be in the future.");
             }
+
+            Thread countdownThread = new Thread(() =>
+            {
+                try
+                {
+                    while (true)
+                    {
+                        TimeSpan remainingTime = targetDateTime - DateTime.Now;
+
+                        if (remainingTime <= TimeSpan.Zero)
+                        {
+                            if (outputTextBlock != null)
+                            {
+                                outputTextBlock.Dispatcher.Invoke(() =>
+                                    outputTextBlock.Text = "Sending files");
+                            }
+
+                            // Call the specified action after the countdown finishes
+                            onCountdownFinished?.Invoke();
+                            break;
+                        }
+
+                        if (outputTextBlock != null)
+                        {
+                            string remainingTimeText = remainingTime.ToString(@"dd\.hh\:mm\:ss");
+                            outputTextBlock.Dispatcher.Invoke(() =>
+                                outputTextBlock.Text = remainingTimeText);
+                        }
+
+                        Thread.Sleep(1000); // Pause for 1 second
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Error in countdown: {ex.Message}");
+                }
+            });
+
+            countdownThread.IsBackground = true;
+            countdownThread.Start();
         }
     }
 }
