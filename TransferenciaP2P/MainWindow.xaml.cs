@@ -236,7 +236,6 @@ namespace TransferenciaP2P
             // Stop the timer when the countdown reaches zero
             if (_remainingTime <= TimeSpan.Zero)
             {
-                _timer.Stop();
                 CountdownDisplay.Dispatcher.Invoke(() => CountdownDisplay.Text = "Sending");
             }
             // Obtén archivos a enviar
