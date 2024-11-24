@@ -296,7 +296,7 @@ namespace TransferenciaP2P
                     }
                 }
                 catch (Exception ex)
-                {
+                {   
                     Console.WriteLine($"Failed to send to {target.IP}: {ex.Message}");
                 }
             }));
