@@ -283,8 +283,7 @@ namespace TransferenciaP2P
         }
         private async Task BroadcastTransferTimeAsync(string transferTimeString, List<FileTransferConfig> targets)
         {
-
-            foreach (var target in targets)
+            var tasks = targets.Select(target => Task.Run(async () =>
             {
                 try
                 {
@@ -293,13 +292,17 @@ namespace TransferenciaP2P
                         await client.ConnectAsync(target.IP, target.Port);
                         byte[] data = Encoding.UTF8.GetBytes(transferTimeString);
                         await client.GetStream().WriteAsync(data, 0, data.Length);
+                        Console.WriteLine($"Successfully sent to {target.IP}");
                     }
                 }
                 catch (Exception ex)
                 {
-                    MessageBox.Show($"Failed to send to {target.IP}: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    Console.WriteLine($"Failed to send to {target.IP}: {ex.Message}");
                 }
-            }
+            }));
+
+            // Wait for all tasks to complete
+            await Task.WhenAll(tasks);
         }
 
         static string GetLocalIPAddress()
