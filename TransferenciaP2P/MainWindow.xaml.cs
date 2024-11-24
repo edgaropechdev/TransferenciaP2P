@@ -280,13 +280,12 @@ namespace TransferenciaP2P
                 string transferTimeString = transferTime.ToString("o"); // ISO 8601 format for easy parsing
                 StatusText.Text = "Status: Broadcasting transfer time...";
 
-
+                StartCountdownAsync(transferTime, SynchronizeAndTransferFiles, CountdownDisplay);
 
                 BroadcastTransferTimeAsync(transferTimeString, targets);
 
                 StatusText.Text = $"Status: Transfer time set to {transferTime}. Waiting for transfer...";
 
-                StartCountdownAsync(transferTime, SynchronizeAndTransferFiles, CountdownDisplay);
             }
             catch (Exception ex)
             {
@@ -295,10 +294,9 @@ namespace TransferenciaP2P
         }
         private void BroadcastTransferTimeAsync(string transferTimeString, List<FileTransferConfig> targets)
         {
-            List<Thread> threads = new List<Thread>();
-
             foreach (var target in targets)
             {
+                // Start a new thread for each target
                 Thread thread = new Thread(() =>
                 {
                     try
@@ -317,15 +315,12 @@ namespace TransferenciaP2P
                     }
                 });
 
-                threads.Add(thread);
+                thread.IsBackground = true; // Ensure thread does not block application exit
                 thread.Start();
             }
 
-            // Wait for all threads to complete
-            foreach (var thread in threads)
-            {
-                thread.Join();
-            }
+            // The function will return immediately after starting all threads
+            Console.WriteLine("Broadcasting initiated. Execution continues...");
         }
 
         static string GetLocalIPAddress()
