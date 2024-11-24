@@ -115,7 +115,7 @@ namespace TransferenciaP2P
 
                             if (DateTime.TryParse(transferTimeString, out DateTime transferTime))
                             {
-                                TimeTextBox.Text = transferTime.ToString();
+                                TimeTextBox.Dispatcher.Invoke(() => TimeTextBox.Text = transferTimeString.ToString());
                                 _targetTime = transferTime;
                                 Console.WriteLine($"Received transfer time: {transferTime}");
                             } else
