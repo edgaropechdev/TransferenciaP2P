@@ -81,9 +81,13 @@ namespace TransferenciaP2P
         private void Button_Click(object sender, RoutedEventArgs e)
         {
 
-            connectionStatusLabel1.Content = "Iniciando";
+            serverLabel.Content = "Iniciando";
 
-            SynchronizeAndTransferFiles(myConfig, targets);
+            // Inicia el servidor en un hilo
+            Thread serverThread = new Thread(() => StartServer(myConfig));
+            serverThread.IsBackground = true;
+            serverThread.Start();
+
             startButton.IsEnabled = false;
         }
         public void StartServer(FileTransferConfig config)
@@ -114,23 +118,24 @@ namespace TransferenciaP2P
                                 TimeTextBox.Text = transferTime.ToString();
                                 _targetTime = transferTime;
                                 Console.WriteLine($"Received transfer time: {transferTime}");
-                            }
-
-                            // 1. Leer longitud del nombre del archivo
-                            byte[] fileNameLengthBytes = new byte[4];
-                            stream.Read(fileNameLengthBytes, 0, fileNameLengthBytes.Length);
-                            int fileNameLength = BitConverter.ToInt32(fileNameLengthBytes, 0);
-
-                            // 2. Leer el nombre del archivo
-                            byte[] fileNameBytes = new byte[fileNameLength];
-                            stream.Read(fileNameBytes, 0, fileNameBytes.Length);
-                            string fileName = System.Text.Encoding.UTF8.GetString(fileNameBytes);
-
-                            // 3. Guardar el archivo con su nombre
-                            string filePath = System.IO.Path.Combine(config.ReceiveFolder, fileName);
-                            using (FileStream fs = new FileStream(filePath, FileMode.Create, FileAccess.Write))
+                            } else
                             {
-                                stream.CopyTo(fs);
+                                // 1. Leer longitud del nombre del archivo
+                                byte[] fileNameLengthBytes = new byte[4];
+                                stream.Read(fileNameLengthBytes, 0, fileNameLengthBytes.Length);
+                                int fileNameLength = BitConverter.ToInt32(fileNameLengthBytes, 0);
+
+                                // 2. Leer el nombre del archivo
+                                byte[] fileNameBytes = new byte[fileNameLength];
+                                stream.Read(fileNameBytes, 0, fileNameBytes.Length);
+                                string fileName = System.Text.Encoding.UTF8.GetString(fileNameBytes);
+
+                                // 3. Guardar el archivo con su nombre
+                                string filePath = System.IO.Path.Combine(config.ReceiveFolder, fileName);
+                                using (FileStream fs = new FileStream(filePath, FileMode.Create, FileAccess.Write))
+                                {
+                                    stream.CopyTo(fs);
+                                }
                             }
                         }
                         client.Close();
@@ -215,26 +220,18 @@ namespace TransferenciaP2P
         public void SynchronizeAndTransferFiles(FileTransferConfig config, List<FileTransferConfig> targets)
         {
 
-            // Inicia el servidor en un hilo
-            Thread serverThread = new Thread(() => StartServer(config));
-            serverThread.IsBackground = true;
-            serverThread.Start();
+            // Decrease the remaining time
+            _remainingTime = _remainingTime.Subtract(TimeSpan.FromSeconds(1));
 
-            // Sincronización a la hora pactada
-            // Get selected date and time
-
-            // Set the countdown duration to 1 minute
-            CountdownDisplay.Text = "Esperando hora";
-            while (_targetTime == null) Thread.Sleep(1000);
-            _remainingTime = TimeSpan.FromSeconds(10);
-
-            // Display the initial countdown time
+            // Update the countdown display
             CountdownDisplay.Text = _remainingTime.ToString(@"hh\:mm\:ss");
 
-            // Start the timer
-            _timer.Start();
-            
-
+            // Stop the timer when the countdown reaches zero
+            if (_remainingTime <= TimeSpan.Zero)
+            {
+                _timer.Stop();
+                CountdownDisplay.Text = "Time's up!";
+            }
             // Obtén archivos a enviar
             string[] files = Directory.GetFiles(config.SendFolder);
 
@@ -250,28 +247,13 @@ namespace TransferenciaP2P
                         progressBar.Value = percent;
                     });
 
-                    var label = (Label)uiComponents[target.IP+"label"];
+                    var label = (Label)uiComponents[target.IP + "label"];
 
                     SendFile(config, target.IP, target.Port, file, progress, label);
                 }
             }
         }
 
-        private void Timer_Tick(object sender, EventArgs e)
-        {
-            // Decrease the remaining time
-            _remainingTime = _remainingTime.Subtract(TimeSpan.FromSeconds(1));
-
-            // Update the countdown display
-            CountdownDisplay.Text = _remainingTime.ToString(@"hh\:mm\:ss");
-
-            // Stop the timer when the countdown reaches zero
-            if (_remainingTime <= TimeSpan.Zero)
-            {
-                _timer.Stop();
-                CountdownDisplay.Text = "Time's up!";
-            }
-        }
         private async void SetTransferTime_Click(object sender, RoutedEventArgs e)
         {
             try
@@ -352,6 +334,22 @@ namespace TransferenciaP2P
             }
 
             return null; // Return null if no root directory with a ".git" folder is found
+        }
+
+        private void Timer_Tick(object sender, EventArgs e)
+        {
+            // Decrease the remaining time
+            _remainingTime = _remainingTime.Subtract(TimeSpan.FromSeconds(1));
+
+            // Update the countdown display
+            CountdownDisplay.Text = _remainingTime.ToString(@"hh\:mm\:ss");
+
+            // Stop the timer when the countdown reaches zero
+            if (_remainingTime <= TimeSpan.Zero)
+            {
+                _timer.Stop();
+                CountdownDisplay.Text = "Time's up!";
+            }
         }
     }
 }
