@@ -122,14 +122,14 @@ namespace TransferenciaP2P
                             else
                             {
                                 //// 1. Leer longitud del nombre del archivo
-                                byte[] fileNameLengthBytes = new byte[4];
-                                stream.Read(fileNameLengthBytes, 0, fileNameLengthBytes.Length);
-                                int fileNameLength = BitConverter.ToInt32(fileNameLengthBytes, 0);
+                                //byte[] fileNameLengthBytes = new byte[4];
+                                //stream.Read(fileNameLengthBytes, 0, fileNameLengthBytes.Length);
+                                //int fileNameLength = BitConverter.ToInt32(fileNameLengthBytes, 0);
 
                                 //// 2. Leer el nombre del archivo
-                                byte[] fileNameBytes = new byte[fileNameLength];
-                                stream.Read(fileNameBytes, 0, fileNameBytes.Length);
-                                string fileName = System.Text.Encoding.UTF8.GetString(fileNameBytes);
+                                //byte[] fileNameBytes = new byte[fileNameLength];
+                                //stream.Read(fileNameBytes, 0, fileNameBytes.Length);
+                                //string fileName = System.Text.Encoding.UTF8.GetString(fileNameBytes); // ERROR Systemtimeout run out of memory
 
                                 // 3. Guardar el archivo con su nombre
                                 // string filePath = System.IO.Path.Combine(config.ReceiveFolder, fileName);
