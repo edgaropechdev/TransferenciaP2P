@@ -126,9 +126,22 @@ namespace TransferenciaP2P
                                 stream.Read(fileNameLengthBytes, 0, fileNameLengthBytes.Length);
                                 int fileNameLength = BitConverter.ToInt32(fileNameLengthBytes, 0);
 
+                                // Check file name length to avoid large allocations
+                                if (fileNameLength > 1024) // You can adjust this limit as needed
+                                {
+                                    Console.WriteLine("File name is too large to process safely.");
+                                    return;
+                                }
+
                                 // 2. Read file name
                                 byte[] fileNameBytes = new byte[fileNameLength];
-                                stream.Read(fileNameBytes, 0, fileNameBytes.Length);
+                                int bytesReadForFileName = 0;
+                                while (bytesReadForFileName < fileNameLength)
+                                {
+                                    int read = stream.Read(fileNameBytes, bytesReadForFileName, fileNameLength - bytesReadForFileName);
+                                    if (read == 0) break;
+                                    bytesReadForFileName += read;
+                                }
                                 string originalFileName = Encoding.UTF8.GetString(fileNameBytes);
 
                                 // 3. Generate a unique file name with original extension
@@ -143,6 +156,8 @@ namespace TransferenciaP2P
                                         fs.Write(buffer, 0, bytesRead);
                                     }
                                 }
+
+                                Console.WriteLine($"Received file: {originalFileName} and saved as {uniqueFileName}");
                             }
                         }
                         client.Close();
@@ -150,8 +165,9 @@ namespace TransferenciaP2P
                     clientThread.Start();
                 }
             });
-            serverThread.IsBackground = true; // Permite que el thread se detenga al cerrar la app.
+            serverThread.IsBackground = true; // Allows the thread to stop when the app closes.
             serverThread.Start();
+
         }
         public void SendFile(FileTransferConfig config, string targetIP, int targetPort, string filePath, IProgress<int> progress, Label label)
         {
