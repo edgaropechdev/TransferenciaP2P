@@ -41,10 +41,10 @@ namespace TransferenciaP2P
         {
             InitializeComponent();
 
-            string basePath = GetRepositoryRootPath();
+            string basePath = GetRepositoryRootPath(); // Al iniciar la aplicación se guarda en variables la ruta de donde están los archivos a enviar y donde se guardarán
             string sendFilesFolder = System.IO.Path.Combine(basePath, "TransferenciaP2P\\Send");
             string receiveFilesFolder = System.IO.Path.Combine(basePath, "TransferenciaP2P\\Recipt");
-
+            // Se ingresan las ips de las pc a conectar junto con un Dictionary desde donde se guardan las variables de los labels, progressbar, etc, que se ve en la UI
             ips.Add("pc1", "192.168.100.34");
             ips.Add("pc2", "192.168.100.17");
             ips.Add("pc3", "192.168.0.5");
@@ -62,7 +62,7 @@ namespace TransferenciaP2P
             };
             myConfig = new FileTransferConfig
             {
-                IP = GetLocalIPAddress(),
+                IP = GetLocalIPAddress(), // Se utiliza esta función para agregar de forma automatica la IP local. Nota: Puede tomar una IP incorrecta, en ese caso se deberá agregar la IP de forma manual.
                 Port = DEFAULT_PORT,
                 SendFolder = sendFilesFolder,
                 ReceiveFolder = receiveFilesFolder
@@ -76,6 +76,7 @@ namespace TransferenciaP2P
             };
             DateTime now = DateTime.Now.AddSeconds(30);
         }
+        // Función que se invoca al dar clic en "Iniciar servidor" con el que el servidor quedará en el background escuchando entrada de los clientes.
         private void Button_Click(object sender, RoutedEventArgs e)
         {
 
@@ -93,7 +94,7 @@ namespace TransferenciaP2P
             TcpListener server = new TcpListener(IPAddress.Parse(config.IP), config.Port);
             server.Start();
             serverLabel.Dispatcher.Invoke(() => serverLabel.Content = "Iniciando server");
-
+            // Se genera un nuevo hilo donde estará corriendo en el servidor en el background
             Thread serverThread = new Thread(() =>
             {
                 while (true)
@@ -129,11 +130,11 @@ namespace TransferenciaP2P
                                 //// 2. Leer el nombre del archivo
                                 //byte[] fileNameBytes = new byte[fileNameLength];
                                 //stream.Read(fileNameBytes, 0, fileNameBytes.Length);
-                                //string fileName = System.Text.Encoding.UTF8.GetString(fileNameBytes); // ERROR Systemtimeout run out of memory
+                                //string fileName = System.Text.Encoding.UTF8.GetString(fileNameBytes); // ERROR Systemtimeout run out of memory. TODO: Corregir error para guardar correctamente el nombre del archivo entrante
 
                                 // 3. Guardar el archivo con su nombre
                                 // string filePath = System.IO.Path.Combine(config.ReceiveFolder, fileName);
-                                string filePath = System.IO.Path.Combine(config.ReceiveFolder, Guid.NewGuid().ToString());
+                                string filePath = System.IO.Path.Combine(config.ReceiveFolder, Guid.NewGuid().ToString()); // Con Guid.NewGuid() se genera un hash unico para el archivo para evitar el error mencionado anteriormente.
 
                                 using (FileStream fs = new FileStream(filePath, FileMode.Create, FileAccess.Write))
                                 {
@@ -150,7 +151,7 @@ namespace TransferenciaP2P
             serverThread.Start();
         }
         public void SendFile(FileTransferConfig config, string targetIP, int targetPort, string filePath, IProgress<int> progress, Label label)
-        {
+        {   // En esta función se envía un nuevo archivo que se toma desde la carpeta Send, y se genera un nuevo hilo cada vez que se llama de forma iterativa.
             label.Dispatcher.Invoke(() => label.Content = "Iniciando conexión con: " + targetIP + " " + targetPort + "...");
             Thread sendThread = new Thread(() =>
             {
@@ -172,7 +173,7 @@ namespace TransferenciaP2P
                                 });
                                 Console.WriteLine($"Successfully connected to server {targetIP}:{targetPort}");
                             }
-                            // Send file metadata
+                            // Se envia metadata del archivo a enviar
                             string fileName = System.IO.Path.GetFileName(filePath);
                             byte[] fileNameBytes = System.Text.Encoding.UTF8.GetBytes(fileName);
                             byte[] fileNameLength = BitConverter.GetBytes(fileNameBytes.Length);
@@ -180,7 +181,7 @@ namespace TransferenciaP2P
                             stream.Write(fileNameLength, 0, fileNameLength.Length);
                             stream.Write(fileNameBytes, 0, fileNameBytes.Length);
 
-                            // Send file content
+                            // Envio del archivo
                             using (FileStream fs = new FileStream(filePath, FileMode.Open, FileAccess.Read))
                             {
                                 long totalBytes = fs.Length;
@@ -189,7 +190,7 @@ namespace TransferenciaP2P
                                 int bytesRead;
 
                                 while ((bytesRead = fs.Read(buffer, 0, buffer.Length)) > 0)
-                                {
+                                {   // En este loop, se calcula la cantidad de bytes enviados para mostrar en el Progressbar
                                     label.Dispatcher.Invoke(() =>
                                     {
                                         label.Content = $"Conexión exitosa a: {targetIP}:{targetPort}";
@@ -198,20 +199,20 @@ namespace TransferenciaP2P
                                     stream.Write(buffer, 0, bytesRead);
                                     bytesSent += bytesRead;
                                     int percentComplete = (int)((bytesSent * 100) / totalBytes);
-                                    // Update ProgressBar and Label
+                                    
                                     progress.Report(percentComplete);
                                 }
                             }
                         }
                     }
 
-                    // Update label on success here
+                    // Se actualiza el Label de cada PC
                     label.Dispatcher.Invoke(() => label.Content = "Se ha completado en envío");
 
                 }
                 catch (Exception ex)
                 {
-                    // Handle exceptions and update UI with error message
+                    // Desde esta sección se puede manejar los errores al enviar el archivo
 
                     // Optionally log the exception (e.g., to a file or logging system)
                     Console.WriteLine($"Error sending file: {ex}");
@@ -222,7 +223,6 @@ namespace TransferenciaP2P
         }
         public void SynchronizeAndTransferFiles()
         {
-
             // Decrease the remaining time
             _remainingTime = _remainingTime.Subtract(TimeSpan.FromSeconds(1));
 
@@ -257,7 +257,7 @@ namespace TransferenciaP2P
         }
 
         private void SetTransferTime_Click(object sender, RoutedEventArgs e)
-        {
+        {   // Función para enviar la hora a la que se enviará los archivos, este se invoca al dar click en Set Transfer Time y posteriormente se envía la fecha y hora a todos las pc
             try
             {
                 // Get selected date and time
@@ -272,12 +272,12 @@ namespace TransferenciaP2P
                 }
 
                 // Broadcast the selected time to clients
-                string transferTimeString = transferTime.ToString("o"); // ISO 8601 format for easy parsing
+                string transferTimeString = transferTime.ToString("o");
                 StatusText.Text = "Status: Broadcasting transfer time...";
 
-                StartCountdownAsync(transferTime, SynchronizeAndTransferFiles, CountdownDisplay);
+                StartCountdownAsync(transferTime, SynchronizeAndTransferFiles, CountdownDisplay); // Función que maneja la función para enviar los archivos y empieza la cuenta regresiva.
 
-                BroadcastTransferTimeAsync(transferTimeString, targets);
+                BroadcastTransferTimeAsync(transferTimeString, targets); // Función que se ejecuta en un hilo para enviar de forma paralela
 
                 StatusText.Text = $"Status: Transfer time set to {transferTime}. Waiting for transfer...";
 
