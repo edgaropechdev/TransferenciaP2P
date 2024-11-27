@@ -21,6 +21,13 @@ using System.Collections;
 using System.Windows.Threading;
 using System.Timers;
 
+// 27VB Equipo:
+// Edgar Osvaldo Pech García
+// Nancy Isabella Sanchez Rodriguez
+// Janny Lizbeth Rubio Antonio
+// Fernando Pineda Canseco
+// Yendi Lynelle Rivera Molina
+
 namespace TransferenciaP2P
 {
     ///
